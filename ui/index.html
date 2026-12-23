@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visitor Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <div class="desktop-frame">
+    <!-- Frosted iPadOS / macOS Sidebar -->
+    <aside class="sidebar glass" aria-label="Tracked web apps and tools">
+      <div class="sidebar-brand">
+        <div class="app-glyph" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="13" width="3.8" height="7" rx="1.4" fill="white"/>
+            <rect x="10.1" y="6" width="3.8" height="14" rx="1.4" fill="white"/>
+            <rect x="16.2" y="9.5" width="3.8" height="10.5" rx="1.4" fill="white"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Visitor Tracker</div>
+          <div id="sidebar-summary" class="brand-sub">1 app tracked</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Overview</div>
+        <button id="nav-all-sites" class="nav-item" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="3" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.9"/>
+              <rect x="14" y="3" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.9"/>
+              <rect x="3" y="14" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.9"/>
+              <rect x="14" y="14" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.9"/>
+            </svg>
+          </span>
+          <span class="nav-text">All Sites</span>
+          <span id="nav-all-count" class="nav-badge">0</span>
+        </button>
+      </div>
+
+      <div class="sidebar-section sidebar-section-grow">
+        <div class="sidebar-label-row">
+          <span class="sidebar-label">Web Apps</span>
+          <button id="sidebar-add-btn" class="sidebar-add-icon" type="button" title="Add Web App" aria-label="Add Web App">+</button>
+        </div>
+        <div id="site-list" class="site-list"></div>
+        <button id="add-site-btn" class="btn-add-app" type="button">
+          <span aria-hidden="true">+</span>
+          <span>Add Web App</span>
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="nav-prompts-btn" class="nav-item" type="button">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13.5 7l-3 10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="nav-text">Agent Prompts</span>
+        </button>
+
+        <button id="settings-btn" class="nav-item" type="button" aria-haspopup="dialog" aria-controls="settings-modal">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M12 15.25A3.25 3.25 0 1 0 12 8.75a3.25 3.25 0 0 0 0 6.5Z" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51.19.08.4.12.61.12H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="nav-text">Preferences</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-pane">
+      <!-- Dashboard View -->
+      <section id="view-dashboard" class="view-container">
+        <header class="topbar glass">
+          <div class="topbar-title-group">
+            <h1 id="active-title">Demo Web App</h1>
+            <span id="last-updated" class="subtitle">Waiting for first poll...</span>
+          </div>
+
+          <div class="topbar-actions">
+            <div id="status-pill" class="status-pill status-connecting" role="status" aria-live="polite">
+              <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+              <span id="status-text" class="status-text">Connecting</span>
+            </div>
+            <button id="edit-site-btn" class="btn btn-glass-neutral" type="button">Edit App</button>
+            <button id="quick-prompts-btn" class="btn btn-glass-blue" type="button">AI Prompts</button>
+          </div>
+        </header>
+
+        <div id="error-banner" class="error-banner glass hidden" role="alert">
+          <div class="error-banner-body">
+            <span class="error-badge">Offline</span>
+            <span id="error-message" class="error-message"></span>
+          </div>
+          <button id="error-action-btn" class="btn btn-text" type="button">Fix Endpoint</button>
+        </div>
+
+        <div class="kpi-grid" aria-label="Key metrics">
+          <article class="card glass kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Active Visitors</span>
+              <span class="kpi-icon kpi-icon-blue" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="4" fill="currentColor"/>
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" opacity="0.35"/>
+                </svg>
+              </span>
+            </div>
+            <div id="kpi-active" class="kpi-value kpi-value-primary">0</div>
+            <div class="kpi-meta">Live right now</div>
+          </article>
+
+          <article class="card glass kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Views Today</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.9"/>
+                  <circle cx="12" cy="12" r="2.8" fill="currentColor"/>
+                </svg>
+              </span>
+            </div>
+            <div id="kpi-views" class="kpi-value">0</div>
+            <div class="kpi-meta">Total pageviews</div>
+          </article>
+
+          <article class="card glass kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Unique Visitors</span>
+              <span class="kpi-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.9"/>
+                  <path d="M4.5 19.5c1.5-3.5 4.4-5.2 7.5-5.2s6 1.7 7.5 5.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                </svg>
+              </span>
+            </div>
+            <div id="kpi-unique" class="kpi-value">0</div>
+            <div class="kpi-meta">Distinct sessions</div>
+          </article>
+        </div>
+
+        <section class="section-block" aria-label="Active visitors history">
+          <div class="section-header">
+            <h2>Activity</h2>
+            <div id="chart-summary" class="section-meta">Peak 0 &middot; Avg 0</div>
+          </div>
+          <div class="card glass chart-card">
+            <div class="chart-canvas-wrap">
+              <canvas id="visitors-chart" aria-label="Bar chart of active visitors over the last 24 polls"></canvas>
+              <div id="chart-tooltip" class="chart-tooltip hidden" role="tooltip"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="split-grid">
+          <div class="section-block" aria-label="Live visitor feed">
+            <div class="section-header">
+              <h2>Live Visitor Feed</h2>
+              <span id="feed-count" class="section-meta">0 events</span>
+            </div>
+            <div id="visitor-feed" class="card glass grouped-list feed-list">
+              <div class="empty-state">No recent visits yet.</div>
+            </div>
+          </div>
+
+          <div class="section-block" aria-label="Top pages">
+            <div class="section-header">
+              <h2>Top Pages</h2>
+              <span id="pages-count" class="section-meta">0 pages</span>
+            </div>
+            <div id="top-pages" class="card glass grouped-list pages-list">
+              <div class="empty-state">No page data yet.</div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- AI Agent Prompts Hub View -->
+      <section id="view-prompts" class="view-container hidden" aria-label="AI Agent Integration Prompts">
+        <header class="topbar glass">
+          <div class="topbar-title-group">
+            <h1>AI Agent Prompts</h1>
+            <span class="subtitle">Copy a ready-made prompt for Codex, Claude, Cursor, or Gemini to connect any backend.</span>
+          </div>
+          <div class="topbar-actions">
+            <button id="back-to-dashboard-btn" class="btn btn-glass-neutral" type="button">Dashboard</button>
+          </div>
+        </header>
+
+        <div class="card glass prompt-controls">
+          <div class="segmented-control" role="tablist" aria-label="Select backend stack">
+            <button class="seg-btn active" type="button" data-stack="nextjs" role="tab" aria-selected="true">Next.js</button>
+            <button class="seg-btn" type="button" data-stack="flask" role="tab" aria-selected="false">Flask</button>
+            <button class="seg-btn" type="button" data-stack="django" role="tab" aria-selected="false">Django</button>
+            <button class="seg-btn" type="button" data-stack="typescript" role="tab" aria-selected="false">TypeScript</button>
+            <button class="seg-btn" type="button" data-stack="react" role="tab" aria-selected="false">React</button>
+            <button class="seg-btn" type="button" data-stack="php" role="tab" aria-selected="false">PHP</button>
+          </div>
+
+          <div class="prompt-url-row">
+            <label for="prompt-site-url">Your Web App URL (optional)</label>
+            <input
+              id="prompt-site-url"
+              type="url"
+              placeholder="Enter your deployed web app URL"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+        </div>
+
+        <div class="card glass prompt-card">
+          <div class="prompt-card-header">
+            <div>
+              <h2 id="prompt-title">Next.js (App Router + Supabase)</h2>
+              <p id="prompt-desc" class="prompt-desc">Adds server-only Supabase tracking routes, Bearer auth, and a silent client beacon.</p>
+            </div>
+            <button id="copy-prompt-btn" class="btn btn-glass-blue" type="button">Copy Prompt</button>
+          </div>
+          <pre id="prompt-code" class="prompt-code"></pre>
+        </div>
+
+        <div class="card glass prompt-steps">
+          <div class="step-item">
+            <span class="step-num">1</span>
+            <div>
+              <strong>Paste into your AI coding agent</strong>
+              <span>Run it inside your web app repo so it creates the tracking &amp; stats endpoints.</span>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">2</span>
+            <div>
+              <strong>Set your secret API key &amp; deploy</strong>
+              <span>Add <code>VISITOR_TRACKER_API_KEY</code> to your server environment variables and redeploy.</span>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">3</span>
+            <div>
+              <strong>Click &ldquo;+ Add Web App&rdquo;</strong>
+              <span>Paste the deployed <code>/api/visitor-stats</code> URL and API key to start monitoring live.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Add / Edit Web App Sheet -->
+  <div id="site-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="site-modal-title" aria-hidden="true">
+    <div class="modal-sheet glass-sheet">
+      <div class="sheet-nav">
+        <button id="site-cancel-btn" class="sheet-action" type="button">Cancel</button>
+        <h2 id="site-modal-title">Add Web App</h2>
+        <button id="site-save-btn" class="sheet-action sheet-action-primary" type="submit" form="site-form">Save</button>
+      </div>
+
+      <form id="site-form" class="settings-form" novalidate>
+        <input id="site-id" type="hidden" />
+
+        <div class="sheet-group-label">Details</div>
+        <div class="sheet-group">
+          <div class="sheet-field">
+            <label for="site-name">App Name</label>
+            <input id="site-name" type="text" placeholder="e.g. R-Madrass" maxlength="60" autocomplete="off" required />
+          </div>
+          <div class="sheet-row">
+            <div class="row-copy">
+              <label for="site-demo-mode">Demo Mode</label>
+              <span class="field-hint">Simulate live visitor traffic locally</span>
+            </div>
+            <label class="ios-switch">
+              <input id="site-demo-mode" type="checkbox" />
+              <span class="ios-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="sheet-group-label">Connection</div>
+        <div class="sheet-group">
+          <div class="sheet-field">
+            <label for="site-api-url">Stats URL</label>
+            <input id="site-api-url" type="url" placeholder="Full stats endpoint URL" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="sheet-field">
+            <label for="site-api-key">API Key</label>
+            <input id="site-api-key" type="password" placeholder="Optional Bearer token" autocomplete="new-password" spellcheck="false" />
+          </div>
+          <div id="site-clear-key-row" class="sheet-row hidden">
+            <label for="site-clear-api-key" class="destructive-label">Remove saved API key</label>
+            <input id="site-clear-api-key" type="checkbox" />
+          </div>
+        </div>
+        <p id="site-key-hint" class="sheet-footnote">Requests and Bearer tokens stay strictly inside the Rust backend.</p>
+
+        <div id="site-delete-wrap" class="sheet-delete-wrap hidden">
+          <button id="site-delete-btn" class="btn-sheet-delete" type="button">Remove Web App</button>
+        </div>
+
+        <div id="site-error" class="form-error hidden" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Global Preferences Sheet -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title" aria-hidden="true">
+    <div class="modal-sheet glass-sheet">
+      <div class="sheet-nav">
+        <button id="modal-cancel-btn" class="sheet-action" type="button">Cancel</button>
+        <h2 id="settings-title">Preferences</h2>
+        <button id="modal-save-btn" class="sheet-action sheet-action-primary" type="submit" form="settings-form">Done</button>
+      </div>
+
+      <form id="settings-form" class="settings-form" novalidate>
+        <div class="sheet-group-label">Polling &amp; Alerts</div>
+        <div class="sheet-group">
+          <div class="sheet-field">
+            <label for="cfg-poll-interval">Poll Interval (s)</label>
+            <input id="cfg-poll-interval" type="number" min="2" max="300" step="1" value="5" required />
+          </div>
+          <div class="sheet-row">
+            <div class="row-copy">
+              <label for="cfg-notify">Notifications</label>
+              <span class="field-hint">Alert when a new visitor arrives on any app</span>
+            </div>
+            <label class="ios-switch">
+              <input id="cfg-notify" type="checkbox" />
+              <span class="ios-slider"></span>
+            </label>
+          </div>
+        </div>
+        <p class="sheet-footnote">Poll interval is clamped between 2 and 300 seconds.</p>
+
+        <div id="settings-error" class="form-error hidden" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
