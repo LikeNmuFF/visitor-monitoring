@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Visitor Tracker</title>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="launch-watch.css" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
@@ -107,6 +108,28 @@
           </div>
           <button id="error-action-btn" class="btn btn-text" type="button">Fix Endpoint</button>
         </div>
+
+        <section class="card glass launch-watch" aria-labelledby="launch-watch-title">
+          <div class="launch-watch-heading">
+            <div>
+              <span class="launch-watch-eyebrow">A moment worth watching</span>
+              <h2 id="launch-watch-title">Launch Watch</h2>
+              <p id="launch-watch-description">Mark a launch, post, or campaign and see what happened after it went live.</p>
+            </div>
+            <div class="launch-watch-actions">
+              <span id="launch-watch-state" class="launch-watch-state">Ready</span>
+              <button id="launch-watch-primary" class="btn launch-watch-primary" type="button" disabled>Start watch</button>
+              <button id="launch-watch-copy" class="btn btn-glass-neutral hidden" type="button">Copy recap</button>
+            </div>
+          </div>
+          <div id="launch-watch-metrics" class="launch-watch-metrics hidden" aria-live="polite">
+            <div><span id="launch-watch-views">0</span><small>views since start</small></div>
+            <div><span id="launch-watch-events">0</span><small>new events caught</small></div>
+            <div><span id="launch-watch-peak">0</span><small>peak active</small></div>
+            <div class="launch-watch-path"><span id="launch-watch-page">—</span><small>most visited path caught</small></div>
+          </div>
+          <p id="launch-watch-footnote" class="launch-watch-footnote hidden">Events are counted from the recent-visit feed; very busy sites may have more events between polls than the feed returns.</p>
+        </section>
 
         <div class="kpi-grid" aria-label="Key metrics">
           <article class="card glass kpi-card">
@@ -351,5 +374,6 @@
   </div>
 
   <script src="main.js"></script>
+  <script src="launch-watch.js"></script>
 </body>
 </html>

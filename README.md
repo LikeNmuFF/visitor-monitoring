@@ -26,7 +26,10 @@
 | **Useful signals** | Track active visitors, today's views, unique visitors, top pages, recent visits, and a short activity history. |
 | **Desktop presence** | See the active count in the tray tooltip and receive optional new-visitor notifications. Closing the window keeps the app in the tray. |
 | **Try it first** | A built-in demo app shows the dashboard without an API endpoint. |
+| **Launch Watch** | Mark the start of a launch or campaign, then follow views, observed visit events, peak active visitors, and the busiest path in a shareable recap. |
 | **Integration help** | Copy a framework-specific prompt from the app to help create a compatible stats endpoint. |
+
+Launch Watch is available in current source builds; the v1.0.0 installer predates this feature.
 
 ## Quick start
 
