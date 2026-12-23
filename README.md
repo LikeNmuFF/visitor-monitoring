@@ -29,7 +29,6 @@
 | **Launch Watch** | Mark the start of a launch or campaign, then follow views, observed visit events, peak active visitors, and the busiest path in a shareable recap. |
 | **Integration help** | Copy a framework-specific prompt from the app to help create a compatible stats endpoint. |
 
-Launch Watch is available in current source builds; the v1.0.0 installer predates this feature.
 
 ## Quick start
 
