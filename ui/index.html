@@ -1,31 +1,46 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Visitor Tracker</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="launch-watch.css" />
+  <link rel="stylesheet" href="dashboard-widgets.css" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
     <span class="orb orb-1"></span>
     <span class="orb orb-2"></span>
     <span class="orb orb-3"></span>
+    <span class="orb orb-4"></span>
   </div>
 
   <div class="desktop-frame">
-    <!-- Frosted iPadOS / macOS Sidebar -->
+    <!-- Frosted Apple Glass Sidebar -->
     <aside class="sidebar glass" aria-label="Tracked web apps and tools">
       <div class="sidebar-brand">
         <div class="app-glyph" aria-hidden="true">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-            <rect x="4" y="13" width="3.8" height="7" rx="1.4" fill="white"/>
-            <rect x="10.1" y="6" width="3.8" height="14" rx="1.4" fill="white"/>
-            <rect x="16.2" y="9.5" width="3.8" height="10.5" rx="1.4" fill="white"/>
+          <svg class="brand-v-logo" width="32" height="32" viewBox="0 0 40 40" fill="none">
+            <defs>
+              <linearGradient id="vt-left-arm" x1="8" y1="7" x2="21" y2="33" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#D7EBFF"/>
+                <stop offset="100%" stop-color="#7EB9FF"/>
+              </linearGradient>
+              <linearGradient id="vt-right-arm" x1="31" y1="7" x2="19" y2="33" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#389CFF"/>
+                <stop offset="55%" stop-color="#007AFF"/>
+                <stop offset="100%" stop-color="#005CE0"/>
+              </linearGradient>
+              <filter id="vt-soft-shadow" x="-15%" y="-15%" width="130%" height="135%">
+                <feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#0052CC" flood-opacity="0.22"/>
+              </filter>
+            </defs>
+            <path d="M9.5 10.5L19.8 30.2" stroke="url(#vt-left-arm)" stroke-width="6.4" stroke-linecap="round"/>
+            <path d="M30.5 10.5L19.8 30.2" stroke="url(#vt-right-arm)" stroke-width="6.4" stroke-linecap="round" filter="url(#vt-soft-shadow)"/>
           </svg>
         </div>
-        <div>
+        <div class="brand-copy">
           <div class="brand-name">Visitor Tracker</div>
           <div id="sidebar-summary" class="brand-sub">1 app tracked</div>
         </div>
@@ -66,7 +81,7 @@
               <path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13.5 7l-3 10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </span>
-          <span class="nav-text">Agent Prompts</span>
+          <span class="nav-text">AI Agent Prompts</span>
         </button>
 
         <button id="settings-btn" class="nav-item" type="button" aria-haspopup="dialog" aria-controls="settings-modal">
@@ -91,13 +106,32 @@
             <span id="last-updated" class="subtitle">Waiting for first poll...</span>
           </div>
 
-          <div class="topbar-actions">
+          <div class="topbar-controls">
+            <label class="search-pill" aria-label="Filter visits and pages">
+              <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+                <path d="M20 20l-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <input id="dashboard-search" type="search" placeholder="Search paths, referrers..." autocomplete="off" spellcheck="false" />
+            </label>
+
             <div id="status-pill" class="status-pill status-connecting" role="status" aria-live="polite">
               <span id="status-dot" class="status-dot" aria-hidden="true"></span>
               <span id="status-text" class="status-text">Connecting</span>
             </div>
+
+            <button id="theme-toggle-btn" class="btn-icon-glass" type="button" title="Switch Light / Dark Glass" aria-label="Toggle theme">
+              <svg id="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.9"/>
+                <path d="M12 2.5v2.2M12 19.3v2.2M4.7 4.7l1.6 1.6M17.7 17.7l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.7 19.3l1.6-1.6M17.7 6.3l1.6-1.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+              </svg>
+              <svg id="theme-icon-moon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                <path d="M20.4 14.8A8.5 8.5 0 0 1 9.2 3.6a8.5 8.5 0 1 0 11.2 11.2Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+
             <button id="edit-site-btn" class="btn btn-glass-neutral" type="button">Edit App</button>
-            <button id="quick-prompts-btn" class="btn btn-glass-blue" type="button">AI Prompts</button>
+            <button id="quick-prompts-btn" class="btn btn-solid-blue" type="button">AI Prompts</button>
           </div>
         </header>
 
@@ -131,33 +165,44 @@
           <p id="launch-watch-footnote" class="launch-watch-footnote hidden">Events are counted from the recent-visit feed; very busy sites may have more events between polls than the feed returns.</p>
         </section>
 
+        <!-- Hero KPI Row (Video-matched 3-column glass cards) -->
         <div class="kpi-grid" aria-label="Key metrics">
-          <article class="card glass kpi-card">
+          <article class="card glass kpi-card kpi-card-hero">
             <div class="kpi-head">
               <span class="kpi-label">Active Visitors</span>
-              <span class="kpi-icon kpi-icon-blue" aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="4" fill="currentColor"/>
-                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" opacity="0.35"/>
-                </svg>
-              </span>
+              <span id="kpi-trend-pill" class="trend-pill trend-live">Live</span>
             </div>
-            <div id="kpi-active" class="kpi-value kpi-value-primary">0</div>
-            <div class="kpi-meta">Live right now</div>
+            <div class="kpi-value-row">
+              <div id="kpi-active" class="kpi-value kpi-value-primary">0</div>
+              <span class="live-ring" aria-hidden="true"></span>
+            </div>
+            <div class="kpi-meta">Real-time sessions online</div>
           </article>
 
           <article class="card glass kpi-card">
             <div class="kpi-head">
               <span class="kpi-label">Views Today</span>
-              <span class="kpi-icon" aria-hidden="true">
+              <span class="kpi-icon kpi-icon-blue" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                   <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.9"/>
                   <circle cx="12" cy="12" r="2.8" fill="currentColor"/>
                 </svg>
               </span>
             </div>
-            <div id="kpi-views" class="kpi-value">0</div>
-            <div class="kpi-meta">Total pageviews</div>
+            <div class="kpi-multi-row">
+              <div id="kpi-views" class="kpi-value">0</div>
+              <div class="kpi-mini-stats">
+                <div class="mini-stat">
+                  <span id="kpi-peak" class="mini-val">0</span>
+                  <span class="mini-lbl">Peak</span>
+                </div>
+                <div class="mini-stat">
+                  <span id="kpi-avg" class="mini-val">0</span>
+                  <span class="mini-lbl">Avg</span>
+                </div>
+              </div>
+            </div>
+            <div class="kpi-meta">Total pageviews since midnight</div>
           </article>
 
           <article class="card glass kpi-card">
@@ -170,90 +215,180 @@
                 </svg>
               </span>
             </div>
-            <div id="kpi-unique" class="kpi-value">0</div>
-            <div class="kpi-meta">Distinct sessions</div>
+            <div class="kpi-multi-row">
+              <div id="kpi-unique" class="kpi-value">0</div>
+              <div class="kpi-ratio-pill">
+                <span id="kpi-ratio">0.0</span>
+                <span>views/user</span>
+              </div>
+            </div>
+            <div class="kpi-meta">Distinct sessions today</div>
           </article>
         </div>
 
-        <section class="section-block" aria-label="Active visitors history">
-          <div class="section-header">
-            <h2>Activity</h2>
-            <div id="chart-summary" class="section-meta">Peak 0 &middot; Avg 0</div>
-          </div>
+        <!-- Dashboard Widgets: Live Visitor Pulse & Top Pages -->
+        <section id="dashboard-widgets" class="widgets-grid" aria-label="Dashboard widgets">
+          <article id="widget-live-pulse" class="card glass widget-card widget-pulse" aria-labelledby="pulse-widget-title">
+            <div class="widget-head">
+              <div>
+                <span class="widget-eyebrow">Live Signal</span>
+                <h2 id="pulse-widget-title" class="widget-title">Live Visitor Pulse</h2>
+              </div>
+              <span id="pulse-trend-pill" class="widget-pill widget-pill-neutral">Waiting</span>
+            </div>
+            <div class="pulse-hero">
+              <div class="pulse-count-group">
+                <span id="pulse-dot" class="pulse-dot pulse-dot-idle" aria-hidden="true"></span>
+                <span id="pulse-active-count" class="pulse-active-count">0</span>
+                <span class="pulse-unit">active</span>
+              </div>
+              <span id="pulse-scope-meta" class="pulse-scope-meta">Waiting for data</span>
+            </div>
+            <div id="pulse-sparkline" class="pulse-sparkline-shell" aria-live="polite">
+              <div class="widget-empty">No history samples yet. Sparkline appears once polling starts.</div>
+            </div>
+            <div class="pulse-stats-row">
+              <div class="pulse-stat">
+                <span id="pulse-stat-min" class="pulse-stat-val">—</span>
+                <span class="pulse-stat-lbl">Low</span>
+              </div>
+              <div class="pulse-stat">
+                <span id="pulse-stat-peak" class="pulse-stat-val">—</span>
+                <span class="pulse-stat-lbl">Peak</span>
+              </div>
+              <div class="pulse-stat">
+                <span id="pulse-stat-samples" class="pulse-stat-val">0 polls</span>
+                <span class="pulse-stat-lbl">History</span>
+              </div>
+            </div>
+          </article>
+
+          <article id="widget-top-pages" class="card glass widget-card widget-top-pages" aria-labelledby="top-pages-widget-title">
+            <div class="widget-head">
+              <div>
+                <span class="widget-eyebrow">Leading Paths</span>
+                <h2 id="top-pages-widget-title" class="widget-title">Top Pages</h2>
+              </div>
+              <span id="top-pages-widget-badge" class="widget-pill widget-pill-neutral">0 pages</span>
+            </div>
+            <div id="top-pages-widget-list" class="widget-pages-list" aria-live="polite">
+              <div class="widget-empty">No top pages reported yet.</div>
+            </div>
+            <div id="top-pages-widget-footer" class="widget-footer-meta">Waiting for page data from top_pages</div>
+          </article>
+        </section>
+
+        <!-- Dual Visual Analytics Row (Matching Video Frame 00:00-00:01) -->
+        <section class="charts-grid" aria-label="Analytics charts">
           <div class="card glass chart-card">
+            <div class="card-header-inline">
+              <div>
+                <h2 class="card-title">Active Visitors</h2>
+                <div id="chart-summary" class="card-subtitle">Peak 0 &middot; Avg 0</div>
+              </div>
+              <span class="card-pill">Last 24 polls</span>
+            </div>
             <div class="chart-canvas-wrap">
-              <canvas id="visitors-chart" aria-label="Bar chart of active visitors over the last 24 polls"></canvas>
+              <canvas id="visitors-chart" aria-label="Area and bar chart of active visitors over the last 24 polls"></canvas>
               <div id="chart-tooltip" class="chart-tooltip hidden" role="tooltip"></div>
             </div>
           </div>
-        </section>
 
-        <section class="split-grid">
-          <div class="section-block" aria-label="Live visitor feed">
-            <div class="section-header">
-              <h2>Live Visitor Feed</h2>
-              <span id="feed-count" class="section-meta">0 events</span>
+          <div class="card glass chart-card">
+            <div class="card-header-inline">
+              <div>
+                <h2 class="card-title">Page Breakdown</h2>
+                <div id="pages-count" class="card-subtitle">0 pages</div>
+              </div>
+              <span class="card-pill">Today</span>
             </div>
-            <div id="visitor-feed" class="card glass grouped-list feed-list">
-              <div class="empty-state">No recent visits yet.</div>
-            </div>
-          </div>
-
-          <div class="section-block" aria-label="Top pages">
-            <div class="section-header">
-              <h2>Top Pages</h2>
-              <span id="pages-count" class="section-meta">0 pages</span>
-            </div>
-            <div id="top-pages" class="card glass grouped-list pages-list">
+            <div id="pages-bars-visual" class="pages-bars-visual" aria-label="Top pages bar overview"></div>
+            <div id="top-pages" class="grouped-list pages-list">
               <div class="empty-state">No page data yet.</div>
             </div>
           </div>
         </section>
+
+        <!-- Live Visitor Feed -->
+        <section class="section-block" aria-label="Live visitor feed">
+          <div class="section-header">
+            <h2>Live Visitor Feed</h2>
+            <span id="feed-count" class="section-meta">0 events</span>
+          </div>
+          <div id="visitor-feed" class="card glass grouped-list feed-list">
+            <div class="empty-state">No recent visits yet.</div>
+          </div>
+        </section>
       </section>
 
-      <!-- AI Agent Prompts Hub View -->
+      <!-- AI Agent Prompts Hub View (Video-matched Tactile Pills + Line-Numbered Card + Floating Copied Toast) -->
       <section id="view-prompts" class="view-container hidden" aria-label="AI Agent Integration Prompts">
         <header class="topbar glass">
           <div class="topbar-title-group">
             <h1>AI Agent Prompts</h1>
-            <span class="subtitle">Copy a ready-made prompt for Codex, Claude, Cursor, or Gemini to connect any backend.</span>
+            <span class="subtitle">One click. Any stack. Copy a ready-made prompt for Codex, Claude, Cursor, or Gemini.</span>
           </div>
           <div class="topbar-actions">
-            <button id="back-to-dashboard-btn" class="btn btn-glass-neutral" type="button">Dashboard</button>
+            <button id="theme-toggle-btn-prompts" class="btn-icon-glass" type="button" title="Switch Light / Dark Glass" aria-label="Toggle theme">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.9"/>
+                <path d="M12 2.5v2.2M12 19.3v2.2M4.7 4.7l1.6 1.6M17.7 17.7l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.7 19.3l1.6-1.6M17.7 6.3l1.6-1.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button id="back-to-dashboard-btn" class="btn btn-glass-neutral" type="button">Back to Dashboard</button>
           </div>
         </header>
 
-        <div class="card glass prompt-controls">
-          <div class="segmented-control" role="tablist" aria-label="Select backend stack">
-            <button class="seg-btn active" type="button" data-stack="nextjs" role="tab" aria-selected="true">Next.js</button>
-            <button class="seg-btn" type="button" data-stack="flask" role="tab" aria-selected="false">Flask</button>
-            <button class="seg-btn" type="button" data-stack="django" role="tab" aria-selected="false">Django</button>
-            <button class="seg-btn" type="button" data-stack="typescript" role="tab" aria-selected="false">TypeScript</button>
-            <button class="seg-btn" type="button" data-stack="react" role="tab" aria-selected="false">React</button>
-            <button class="seg-btn" type="button" data-stack="php" role="tab" aria-selected="false">PHP</button>
-          </div>
-
-          <div class="prompt-url-row">
-            <label for="prompt-site-url">Your Web App URL (optional)</label>
-            <input
-              id="prompt-site-url"
-              type="url"
-              placeholder="Enter your deployed web app URL"
-              autocomplete="off"
-              spellcheck="false"
-            />
-          </div>
+        <!-- Floating Tactile Stack Pills (Matching Video Frame 00:05) -->
+        <div class="stack-pills-bar" role="tablist" aria-label="Select backend stack">
+          <button class="stack-pill active" type="button" data-stack="nextjs" role="tab" aria-selected="true">Next.js</button>
+          <button class="stack-pill" type="button" data-stack="flask" role="tab" aria-selected="false">Flask</button>
+          <button class="stack-pill" type="button" data-stack="django" role="tab" aria-selected="false">Django</button>
+          <button class="stack-pill" type="button" data-stack="typescript" role="tab" aria-selected="false">TypeScript</button>
+          <button class="stack-pill" type="button" data-stack="react" role="tab" aria-selected="false">React</button>
+          <button class="stack-pill" type="button" data-stack="php" role="tab" aria-selected="false">PHP</button>
         </div>
 
+        <!-- Prompt Card with Line-Numbered Viewport + Solid Blue CTA + Floating Copied Pill (Matching 00:06-00:07) -->
         <div class="card glass prompt-card">
           <div class="prompt-card-header">
             <div>
               <h2 id="prompt-title">Next.js (App Router + Supabase)</h2>
               <p id="prompt-desc" class="prompt-desc">Adds server-only Supabase tracking routes, Bearer auth, and a silent client beacon.</p>
             </div>
-            <button id="copy-prompt-btn" class="btn btn-glass-blue" type="button">Copy Prompt</button>
+            <div class="prompt-url-inline">
+              <input
+                id="prompt-site-url"
+                type="url"
+                placeholder="Optional: your deployed web app URL"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
           </div>
-          <pre id="prompt-code" class="prompt-code"></pre>
+
+          <div class="prompt-code-shell">
+            <div id="prompt-code-lines" class="prompt-code-lines" aria-live="polite"></div>
+            <pre id="prompt-code" class="hidden"></pre>
+
+            <!-- Floating Frosted "Copied" Confirmation Pill (Video Frame 00:07) -->
+            <div id="copied-toast" class="copied-toast hidden" role="status" aria-live="polite">
+              <span class="copied-check" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path d="M5.5 12.5l4.2 4.2L18.5 8" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span>Copied</span>
+            </div>
+          </div>
+
+          <button id="copy-prompt-btn" class="btn-copy-hero" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2.5" stroke="currentColor" stroke-width="2"/>
+              <path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span id="copy-prompt-label">Copy Prompt</span>
+          </button>
         </div>
 
         <div class="card glass prompt-steps">
@@ -275,7 +410,7 @@
             <span class="step-num">3</span>
             <div>
               <strong>Click &ldquo;+ Add Web App&rdquo;</strong>
-              <span>Paste the deployed <code>/api/visitor-stats</code> URL and API key to start monitoring live.</span>
+              <span>Paste the deployed <code>/api/visitor-stats</code> URL and API key to monitor live.</span>
             </div>
           </div>
         </div>
@@ -375,5 +510,6 @@
 
   <script src="main.js"></script>
   <script src="launch-watch.js"></script>
+  <script src="dashboard-widgets.js"></script>
 </body>
 </html>

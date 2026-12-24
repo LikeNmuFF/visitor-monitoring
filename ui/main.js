@@ -3,6 +3,7 @@
 
   const MAX_BARS = 24;
   const ALL_SITES_ID = "all";
+  const THEME_KEY = "vt_theme_mode";
 
   const PROMPT_STACKS = {
     nextjs: {
@@ -295,8 +296,13 @@ Target URL: ${target}
 
     activeTitle: document.getElementById("active-title"),
     lastUpdated: document.getElementById("last-updated"),
+    dashboardSearch: document.getElementById("dashboard-search"),
     statusPill: document.getElementById("status-pill"),
     statusText: document.getElementById("status-text"),
+    themeToggleBtn: document.getElementById("theme-toggle-btn"),
+    themeToggleBtnPrompts: document.getElementById("theme-toggle-btn-prompts"),
+    themeIconSun: document.getElementById("theme-icon-sun"),
+    themeIconMoon: document.getElementById("theme-icon-moon"),
     editSiteBtn: document.getElementById("edit-site-btn"),
     quickPromptsBtn: document.getElementById("quick-prompts-btn"),
     errorBanner: document.getElementById("error-banner"),
@@ -304,11 +310,16 @@ Target URL: ${target}
     errorActionBtn: document.getElementById("error-action-btn"),
 
     kpiActive: document.getElementById("kpi-active"),
+    kpiTrendPill: document.getElementById("kpi-trend-pill"),
     kpiViews: document.getElementById("kpi-views"),
+    kpiPeak: document.getElementById("kpi-peak"),
+    kpiAvg: document.getElementById("kpi-avg"),
     kpiUnique: document.getElementById("kpi-unique"),
+    kpiRatio: document.getElementById("kpi-ratio"),
     chartCanvas: document.getElementById("visitors-chart"),
     chartSummary: document.getElementById("chart-summary"),
     chartTooltip: document.getElementById("chart-tooltip"),
+    pagesBarsVisual: document.getElementById("pages-bars-visual"),
     visitorFeed: document.getElementById("visitor-feed"),
     feedCount: document.getElementById("feed-count"),
     topPages: document.getElementById("top-pages"),
@@ -319,8 +330,11 @@ Target URL: ${target}
     promptTitle: document.getElementById("prompt-title"),
     promptDesc: document.getElementById("prompt-desc"),
     promptCode: document.getElementById("prompt-code"),
+    promptCodeLines: document.getElementById("prompt-code-lines"),
+    copiedToast: document.getElementById("copied-toast"),
     copyPromptBtn: document.getElementById("copy-prompt-btn"),
-    segBtns: Array.from(document.querySelectorAll(".seg-btn")),
+    copyPromptLabel: document.getElementById("copy-prompt-label"),
+    stackPills: Array.from(document.querySelectorAll(".stack-pill")),
 
     siteModal: document.getElementById("site-modal"),
     siteModalTitle: document.getElementById("site-modal-title"),
@@ -351,9 +365,11 @@ Target URL: ${target}
   let currentSnapshot = null;
   let activeView = "dashboard";
   let activePromptStack = "nextjs";
+  let searchFilter = "";
   let barRects = [];
   let hoveredBarIndex = -1;
   let currentHistory = [];
+  let toastTimer = null;
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -386,6 +402,35 @@ Target URL: ${target}
     return val || fallback;
   }
 
+  function applyTheme(theme) {
+    const normalized = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", normalized);
+    try {
+      localStorage.setItem(THEME_KEY, normalized);
+    } catch {
+      // ignore storage restrictions
+    }
+    const isDark = normalized === "dark";
+    dom.themeIconSun.classList.toggle("hidden", isDark);
+    dom.themeIconMoon.classList.toggle("hidden", !isDark);
+    requestAnimationFrame(() => renderChart(currentHistory));
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute("data-theme") || "light";
+    applyTheme(current === "dark" ? "light" : "dark");
+  }
+
+  function initTheme() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(THEME_KEY);
+    } catch {
+      saved = null;
+    }
+    applyTheme(saved === "dark" ? "dark" : "light");
+  }
+
   function getTauriApis() {
     const tauri = window.__TAURI__;
     if (!tauri || !tauri.core || !tauri.event) {
@@ -402,7 +447,6 @@ Target URL: ${target}
     const totalViews = sites.reduce((s, site) => s + (site.stats?.today_views || 0), 0);
     const totalUnique = sites.reduce((s, site) => s + (site.stats?.unique_today || 0), 0);
 
-    // Sum rolling 24-poll histories right-aligned.
     const maxLen = Math.min(MAX_BARS, Math.max(0, ...sites.map((s) => (s.history || []).length)));
     const combinedHistory = [];
     for (let i = 0; i < maxLen; i += 1) {
@@ -416,7 +460,6 @@ Target URL: ${target}
       combinedHistory.push(sum);
     }
 
-    // Merge top pages by path.
     const pageMap = new Map();
     for (const site of sites) {
       for (const p of site.stats?.top_pages || []) {
@@ -428,7 +471,6 @@ Target URL: ${target}
       .slice(0, 12)
       .map(([path, views]) => ({ path, views }));
 
-    // Interleave recent visits across sites with site_name tag.
     const recentVisits = [];
     const maxVisitLen = Math.max(0, ...sites.map((s) => (s.stats?.recent_visits || []).length));
     for (let i = 0; i < maxVisitLen && recentVisits.length < 18; i += 1) {
@@ -527,11 +569,21 @@ Target URL: ${target}
   }
 
   function renderVisitorFeed(visits, showSiteBadge) {
-    const list = Array.isArray(visits) ? visits : [];
+    const q = searchFilter.trim().toLowerCase();
+    const rawList = Array.isArray(visits) ? visits : [];
+    const list = q
+      ? rawList.filter((v) => {
+          const hay = `${v.path || ""} ${v.referrer || ""} ${v.country || ""} ${v.device || ""} ${v.site_name || ""}`.toLowerCase();
+          return hay.includes(q);
+        })
+      : rawList;
+
     dom.feedCount.textContent = `${list.length} ${list.length === 1 ? "event" : "events"}`;
 
     if (list.length === 0) {
-      dom.visitorFeed.innerHTML = '<div class="empty-state">No recent visits yet.</div>';
+      dom.visitorFeed.innerHTML = q
+        ? '<div class="empty-state">No visits match your search.</div>'
+        : '<div class="empty-state">No recent visits yet.</div>';
       return;
     }
 
@@ -566,30 +618,47 @@ Target URL: ${target}
   }
 
   function renderTopPages(pages) {
-    const list = Array.isArray(pages) ? pages : [];
+    const q = searchFilter.trim().toLowerCase();
+    const rawList = Array.isArray(pages) ? pages : [];
+    const list = q
+      ? rawList.filter((p) => String(p.path || "").toLowerCase().includes(q))
+      : rawList;
+
     dom.pagesCount.textContent = `${list.length} ${list.length === 1 ? "page" : "pages"}`;
 
     if (list.length === 0) {
+      dom.pagesBarsVisual.innerHTML = '<div class="empty-state" style="grid-column:1/-1;padding:24px 0;">No page data yet.</div>';
       dom.topPages.innerHTML = '<div class="empty-state">No page data yet.</div>';
       return;
     }
 
-    const maxViews = Math.max(1, ...list.map((p) => Number(p.views) || 0));
+    const top5 = list.slice(0, 5);
+    const maxViews = Math.max(1, ...top5.map((p) => Number(p.views) || 0));
+
+    dom.pagesBarsVisual.innerHTML = top5
+      .map((page, idx) => {
+        const path = escapeHtml(page.path || "/");
+        const views = Number(page.views) || 0;
+        const pct = Math.max(16, Math.round((views / maxViews) * 68));
+        return `
+          <div class="vbar-col" title="${path}: ${formatNumber(views)} views">
+            <span class="vbar-val">${formatNumber(views)}</span>
+            <div class="vbar-stick vbar-stick-${idx}" style="height: ${pct}px"></div>
+            <span class="vbar-lbl">${path}</span>
+          </div>
+        `;
+      })
+      .join("");
 
     dom.topPages.innerHTML = list
       .map((page) => {
         const path = escapeHtml(page.path || "/");
         const views = Number(page.views) || 0;
-        const pct = Math.max(4, Math.round((views / maxViews) * 100));
-
         return `
           <div class="page-item">
             <div class="page-row">
               <span class="page-path" title="${path}">${path}</span>
               <span class="page-views">${formatNumber(views)}</span>
-            </div>
-            <div class="page-bar-track">
-              <div class="page-bar-fill" style="width: ${pct}%"></div>
             </div>
           </div>
         `;
@@ -635,22 +704,28 @@ Target URL: ${target}
     const peak = raw.length ? Math.max(...raw) : 0;
     const avg = raw.length ? Math.round(raw.reduce((sum, v) => sum + v, 0) / raw.length) : 0;
     dom.chartSummary.textContent = `Peak ${formatNumber(peak)} \u00B7 Avg ${formatNumber(avg)}`;
+    dom.kpiPeak.textContent = formatNumber(peak);
+    dom.kpiAvg.textContent = formatNumber(avg);
 
     const padded = Array(Math.max(0, MAX_BARS - raw.length)).fill(null).concat(raw);
-    const maxVal = Math.max(5, Math.ceil(peak * 1.15));
+    const maxVal = Math.max(5, Math.ceil(peak * 1.18));
 
     const padLeft = 32;
     const padRight = 10;
-    const padTop = 12;
+    const padTop = 22;
     const padBottom = 24;
     const plotW = Math.max(1, cssWidth - padLeft - padRight);
     const plotH = Math.max(1, cssHeight - padTop - padBottom);
 
-    const gridColor = getCssVar("--chart-grid", "rgba(60, 60, 67, 0.12)");
-    const labelColor = getCssVar("--chart-label", "#8e8e93");
-    const emptyBarColor = getCssVar("--chart-empty", "rgba(118, 118, 128, 0.14)");
-    const barColor = getCssVar("--chart-bar", "#007aff");
-    const barHoverColor = getCssVar("--chart-bar-hover", "#005ecb");
+    const gridColor = getCssVar("--chart-grid", "rgba(15, 23, 42, 0.08)");
+    const labelColor = getCssVar("--chart-label", "#7b889c");
+    const emptyBarColor = getCssVar("--chart-empty", "rgba(15, 23, 42, 0.07)");
+    const barColor = getCssVar("--chart-bar", "rgba(56, 152, 255, 0.42)");
+    const barPeakColor = getCssVar("--chart-bar-peak", "#007aff");
+    const barHoverColor = getCssVar("--chart-bar-hover", "#0062cc");
+    const lineColor = getCssVar("--chart-line", "#007aff");
+    const areaTop = getCssVar("--chart-area-top", "rgba(0, 122, 255, 0.18)");
+    const areaBot = getCssVar("--chart-area-bot", "rgba(0, 122, 255, 0.01)");
 
     const gridSteps = 4;
     ctx.font = '11px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif';
@@ -665,7 +740,7 @@ Target URL: ${target}
       ctx.save();
       ctx.strokeStyle = gridColor;
       ctx.lineWidth = 1;
-      if (i > 0) ctx.setLineDash([2, 3]);
+      if (i > 0) ctx.setLineDash([2, 4]);
       ctx.beginPath();
       ctx.moveTo(padLeft, Math.round(y) + 0.5);
       ctx.lineTo(cssWidth - padRight, Math.round(y) + 0.5);
@@ -677,10 +752,57 @@ Target URL: ${target}
     }
 
     const slotW = plotW / MAX_BARS;
-    const barGap = Math.max(4, Math.min(10, slotW * 0.34));
+    const barGap = Math.max(4, Math.min(10, slotW * 0.32));
     const barW = Math.max(4, slotW - barGap);
     barRects = [];
 
+    // Find peak index for video-style highlight bar
+    let peakIdx = -1;
+    let peakSeen = -1;
+    for (let i = 0; i < MAX_BARS; i += 1) {
+      if (padded[i] !== null && padded[i] >= peakSeen) {
+        peakSeen = padded[i];
+        peakIdx = i;
+      }
+    }
+
+    const points = [];
+    for (let i = 0; i < MAX_BARS; i += 1) {
+      const val = padded[i];
+      const x = padLeft + i * slotW + (slotW - barW) / 2;
+      if (val !== null) {
+        const barH = Math.max(5, (val / maxVal) * plotH);
+        const y = padTop + plotH - barH;
+        points.push({ x: x + barW / 2, y, val, index: i });
+      }
+    }
+
+    // 1. Soft translucent area curve behind bars (matching video 00:00)
+    if (points.length >= 2) {
+      const areaGrad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+      areaGrad.addColorStop(0, areaTop);
+      areaGrad.addColorStop(1, areaBot);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, padTop + plotH);
+      ctx.lineTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i += 1) {
+        const prev = points[i - 1];
+        const curr = points[i];
+        const cx = (prev.x + curr.x) / 2;
+        ctx.quadraticCurveTo(prev.x, prev.y, cx, (prev.y + curr.y) / 2);
+      }
+      const last = points[points.length - 1];
+      ctx.lineTo(last.x, last.y);
+      ctx.lineTo(last.x, padTop + plotH);
+      ctx.closePath();
+      ctx.fillStyle = areaGrad;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Frosted blue bars + vivid peak highlight
     for (let i = 0; i < MAX_BARS; i += 1) {
       const val = padded[i];
       const x = padLeft + i * slotW + (slotW - barW) / 2;
@@ -691,10 +813,18 @@ Target URL: ${target}
         continue;
       }
 
-      const barH = Math.max(4, (val / maxVal) * plotH);
+      const barH = Math.max(5, (val / maxVal) * plotH);
       const y = padTop + plotH - barH;
-      ctx.fillStyle = i === hoveredBarIndex ? barHoverColor : barColor;
-      drawRoundedTopBar(ctx, x, y, barW, barH, 4);
+
+      if (i === hoveredBarIndex) {
+        ctx.fillStyle = barHoverColor;
+      } else if (i === peakIdx && peak > 0) {
+        ctx.fillStyle = barPeakColor;
+      } else {
+        ctx.fillStyle = barColor;
+      }
+
+      drawRoundedTopBar(ctx, x, y, barW, barH, 5);
 
       barRects.push({
         index: i,
@@ -707,7 +837,43 @@ Target URL: ${target}
       });
     }
 
+    // 3. Crisp spline line & peak callout dot
+    if (points.length >= 2) {
+      ctx.save();
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i += 1) {
+        const prev = points[i - 1];
+        const curr = points[i];
+        const cx = (prev.x + curr.x) / 2;
+        ctx.quadraticCurveTo(prev.x, prev.y, cx, (prev.y + curr.y) / 2);
+      }
+      const last = points[points.length - 1];
+      ctx.lineTo(last.x, last.y);
+      ctx.stroke();
+
+      // Peak label callout above peak bar
+      const peakPt = points.find((p) => p.index === peakIdx);
+      if (peakPt && peak > 0) {
+        ctx.fillStyle = barPeakColor;
+        ctx.beginPath();
+        ctx.arc(peakPt.x, peakPt.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(formatNumber(peakPt.val), peakPt.x, Math.max(12, peakPt.y - 6));
+      }
+      ctx.restore();
+    }
+
     ctx.fillStyle = labelColor;
+    ctx.font = '11px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif';
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     ctx.fillText("24 polls ago", padLeft, padTop + plotH + 8);
@@ -744,9 +910,35 @@ Target URL: ${target}
     dom.activeTitle.textContent = vm.title;
     dom.lastUpdated.textContent = formatUpdatedTime(vm.lastUpdatedMs);
     renderStatus(vm.status, vm.error);
-    dom.kpiActive.textContent = formatNumber(vm.stats.active_visitors);
-    dom.kpiViews.textContent = formatNumber(vm.stats.today_views);
-    dom.kpiUnique.textContent = formatNumber(vm.stats.unique_today);
+
+    const active = Number(vm.stats.active_visitors) || 0;
+    const views = Number(vm.stats.today_views) || 0;
+    const unique = Number(vm.stats.unique_today) || 0;
+
+    dom.kpiActive.textContent = formatNumber(active);
+    dom.kpiViews.textContent = formatNumber(views);
+    dom.kpiUnique.textContent = formatNumber(unique);
+
+    const ratio = unique > 0 ? (views / unique).toFixed(1) : "0.0";
+    dom.kpiRatio.textContent = ratio;
+
+    // Trend badge vs rolling average (like "+24%" pill in video)
+    const hist = vm.history || [];
+    const avg = hist.length > 1 ? hist.reduce((s, v) => s + v, 0) / hist.length : 0;
+    if (avg > 0) {
+      const delta = Math.round(((active - avg) / avg) * 100);
+      if (delta >= 0) {
+        dom.kpiTrendPill.textContent = `+${delta}%`;
+        dom.kpiTrendPill.className = "trend-pill trend-live";
+      } else {
+        dom.kpiTrendPill.textContent = `${delta}%`;
+        dom.kpiTrendPill.className = "trend-pill trend-down";
+      }
+    } else {
+      dom.kpiTrendPill.textContent = "Live";
+      dom.kpiTrendPill.className = "trend-pill trend-live";
+    }
+
     renderChart(vm.history);
     renderVisitorFeed(vm.stats.recent_visits || [], vm.isAll);
     renderTopPages(vm.stats.top_pages || []);
@@ -755,10 +947,22 @@ Target URL: ${target}
   function renderPrompt() {
     const stack = PROMPT_STACKS[activePromptStack] || PROMPT_STACKS.nextjs;
     const customUrl = dom.promptSiteUrl.value.trim().replace(/\/+$/, "");
+    const text = stack.build(customUrl);
+
     dom.promptTitle.textContent = stack.title;
     dom.promptDesc.textContent = stack.desc;
-    dom.promptCode.textContent = stack.build(customUrl);
-    dom.segBtns.forEach((btn) => {
+    dom.promptCode.textContent = text;
+
+    // Render crisp line-numbered code rows (Video Frame 00:06)
+    const lines = text.split("\n");
+    dom.promptCodeLines.innerHTML = lines
+      .map(
+        (line, idx) =>
+          `<div class="code-line"><span class="code-ln">${idx + 1}</span><span class="code-txt">${escapeHtml(line) || "&nbsp;"}</span></div>`
+      )
+      .join("");
+
+    dom.stackPills.forEach((btn) => {
       const active = btn.getAttribute("data-stack") === activePromptStack;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-selected", String(active));
@@ -781,6 +985,7 @@ Target URL: ${target}
   function renderSnapshot(snapshot) {
     if (!snapshot) return;
     currentSnapshot = snapshot;
+    window.dispatchEvent(new CustomEvent("vt:snapshot", { detail: snapshot }));
     renderSidebar();
     if (activeView === "dashboard") {
       renderDashboard();
@@ -963,11 +1168,15 @@ Target URL: ${target}
       document.body.removeChild(ta);
     }
 
-    const original = dom.copyPromptBtn.textContent;
-    dom.copyPromptBtn.textContent = "Copied!";
-    setTimeout(() => {
-      dom.copyPromptBtn.textContent = original;
-    }, 1800);
+    // Trigger floating frosted "✓ Copied" toast pill (Video Frame 00:07)
+    if (toastTimer) clearTimeout(toastTimer);
+    dom.copiedToast.classList.remove("hidden");
+    dom.copyPromptLabel.textContent = "Copied to Clipboard";
+
+    toastTimer = setTimeout(() => {
+      dom.copiedToast.classList.add("hidden");
+      dom.copyPromptLabel.textContent = "Copy Prompt";
+    }, 1700);
   }
 
   function bindChartInteractions() {
@@ -1013,12 +1222,6 @@ Target URL: ${target}
     } else {
       window.addEventListener("resize", () => renderChart(currentHistory));
     }
-
-    if (window.matchMedia) {
-      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-        renderChart(currentHistory);
-      });
-    }
   }
 
   function bindEvents() {
@@ -1032,11 +1235,20 @@ Target URL: ${target}
       openSiteModal(currentSnapshot?.active_site_id === ALL_SITES_ID ? "add" : "edit")
     );
 
+    dom.themeToggleBtn.addEventListener("click", toggleTheme);
+    dom.themeToggleBtnPrompts.addEventListener("click", toggleTheme);
+
+    dom.dashboardSearch.addEventListener("input", () => {
+      searchFilter = dom.dashboardSearch.value || "";
+      window.dispatchEvent(new CustomEvent("vt:search", { detail: searchFilter }));
+      renderDashboard();
+    });
+
     dom.navPromptsBtn.addEventListener("click", () => switchView("prompts"));
     dom.quickPromptsBtn.addEventListener("click", () => switchView("prompts"));
     dom.backToDashboardBtn.addEventListener("click", () => switchView("dashboard"));
 
-    dom.segBtns.forEach((btn) => {
+    dom.stackPills.forEach((btn) => {
       btn.addEventListener("click", () => {
         activePromptStack = btn.getAttribute("data-stack") || "nextjs";
         renderPrompt();
@@ -1070,6 +1282,7 @@ Target URL: ${target}
   }
 
   async function init() {
+    initTheme();
     bindEvents();
     renderPrompt();
 
