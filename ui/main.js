@@ -325,6 +325,14 @@ Target URL: ${target}
     topPages: document.getElementById("top-pages"),
     pagesCount: document.getElementById("pages-count"),
 
+    sidebarWidgetsReset: document.getElementById("sidebar-widgets-reset"),
+    sidebarWidgetPulse: document.getElementById("sidebar-widget-pulse"),
+    sidebarWidgetPulseBadge: document.getElementById("sidebar-widget-pulse-badge"),
+    sidebarWidgetTopPages: document.getElementById("sidebar-widget-top-pages"),
+    sidebarWidgetTopPagesBadge: document.getElementById("sidebar-widget-top-pages-badge"),
+    popoutWidgetPulse: document.getElementById("popout-widget-pulse"),
+    popoutWidgetTopPages: document.getElementById("popout-widget-top-pages"),
+
     backToDashboardBtn: document.getElementById("back-to-dashboard-btn"),
     promptSiteUrl: document.getElementById("prompt-site-url"),
     promptTitle: document.getElementById("prompt-title"),
@@ -409,6 +417,11 @@ Target URL: ${target}
       localStorage.setItem(THEME_KEY, normalized);
     } catch {
       // ignore storage restrictions
+    }
+    try {
+      window.__TAURI__?.event?.emit?.("theme:changed", normalized);
+    } catch {
+      // ignore if outside Tauri event bridge
     }
     const isDark = normalized === "dark";
     dom.themeIconSun.classList.toggle("hidden", isDark);
@@ -546,6 +559,64 @@ Target URL: ${target}
     dom.siteList.querySelectorAll("[data-site-id]").forEach((btn) => {
       btn.addEventListener("click", () => handleSelectSite(btn.getAttribute("data-site-id")));
     });
+
+    renderDesktopWidgetControls(currentSnapshot.desktop_widgets);
+  }
+
+  function renderDesktopWidgetControls(widgets) {
+    const pulseOn = widgets?.pulse?.visible ?? true;
+    const pagesOn = widgets?.top_pages?.visible ?? true;
+
+    if (dom.sidebarWidgetPulse) {
+      dom.sidebarWidgetPulse.setAttribute("aria-pressed", String(Boolean(pulseOn)));
+    }
+    if (dom.sidebarWidgetPulseBadge) {
+      dom.sidebarWidgetPulseBadge.textContent = pulseOn ? "On" : "Off";
+      dom.sidebarWidgetPulseBadge.classList.toggle("is-on", Boolean(pulseOn));
+    }
+    if (dom.sidebarWidgetTopPages) {
+      dom.sidebarWidgetTopPages.setAttribute("aria-pressed", String(Boolean(pagesOn)));
+    }
+    if (dom.sidebarWidgetTopPagesBadge) {
+      dom.sidebarWidgetTopPagesBadge.textContent = pagesOn ? "On" : "Off";
+      dom.sidebarWidgetTopPagesBadge.classList.toggle("is-on", Boolean(pagesOn));
+    }
+    if (dom.popoutWidgetPulse) {
+      dom.popoutWidgetPulse.classList.toggle("is-on", Boolean(pulseOn));
+      dom.popoutWidgetPulse.setAttribute("aria-pressed", String(Boolean(pulseOn)));
+      dom.popoutWidgetPulse.textContent = pulseOn ? "Desktop On" : "Desktop Off";
+    }
+    if (dom.popoutWidgetTopPages) {
+      dom.popoutWidgetTopPages.classList.toggle("is-on", Boolean(pagesOn));
+      dom.popoutWidgetTopPages.setAttribute("aria-pressed", String(Boolean(pagesOn)));
+      dom.popoutWidgetTopPages.textContent = pagesOn ? "Desktop On" : "Desktop Off";
+    }
+  }
+
+  async function handleToggleDesktopWidget(widgetId) {
+    try {
+      const { invoke } = getTauriApis();
+      const updated = await invoke("toggle_desktop_widget", { widgetId, visible: null });
+      if (currentSnapshot && updated) {
+        currentSnapshot.desktop_widgets = updated;
+        renderDesktopWidgetControls(updated);
+      }
+    } catch (err) {
+      renderStatus("error", String(err));
+    }
+  }
+
+  async function handleResetDesktopWidgets() {
+    try {
+      const { invoke } = getTauriApis();
+      const updated = await invoke("reset_desktop_widgets_layout");
+      if (currentSnapshot && updated) {
+        currentSnapshot.desktop_widgets = updated;
+        renderDesktopWidgetControls(updated);
+      }
+    } catch (err) {
+      renderStatus("error", String(err));
+    }
   }
 
   function renderStatus(status, error) {
@@ -1237,6 +1308,12 @@ Target URL: ${target}
 
     dom.themeToggleBtn.addEventListener("click", toggleTheme);
     dom.themeToggleBtnPrompts.addEventListener("click", toggleTheme);
+
+    dom.sidebarWidgetPulse?.addEventListener("click", () => handleToggleDesktopWidget("pulse"));
+    dom.popoutWidgetPulse?.addEventListener("click", () => handleToggleDesktopWidget("pulse"));
+    dom.sidebarWidgetTopPages?.addEventListener("click", () => handleToggleDesktopWidget("top_pages"));
+    dom.popoutWidgetTopPages?.addEventListener("click", () => handleToggleDesktopWidget("top_pages"));
+    dom.sidebarWidgetsReset?.addEventListener("click", handleResetDesktopWidgets);
 
     dom.dashboardSearch.addEventListener("input", () => {
       searchFilter = dom.dashboardSearch.value || "";

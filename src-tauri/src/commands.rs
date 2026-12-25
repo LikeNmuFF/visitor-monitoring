@@ -1,11 +1,14 @@
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 
 use crate::config::{clamp_poll_interval, save_config};
 use crate::models::{
-    AppState, ConnectionStatus, DashboardSnapshot, SiteConfig, SiteSnapshot, UpdateSettingsPayload,
-    UpsertSitePayload, ALL_SITES_ID,
+    AppState, ConnectionStatus, DashboardSnapshot, DesktopWidgetsConfig, SiteConfig, SiteSnapshot,
+    UpdateSettingsPayload, UpsertSitePayload, ALL_SITES_ID,
 };
+use crate::widgets;
+
+const STATS_UPDATE_EVENT: &str = "stats:update";
 
 fn make_site_id() -> String {
     let nanos = SystemTime::now()
@@ -45,6 +48,7 @@ pub async fn select_site(
         snap.clone()
     };
 
+    let _ = app.emit(STATS_UPDATE_EVENT, &updated);
     Ok(updated)
 }
 
@@ -140,6 +144,7 @@ pub async fn upsert_site(
     };
 
     state.poll_notify.notify_one();
+    let _ = app.emit(STATS_UPDATE_EVENT, &updated_snapshot);
     Ok(updated_snapshot)
 }
 
@@ -176,6 +181,7 @@ pub async fn delete_site(
     };
 
     state.poll_notify.notify_one();
+    let _ = app.emit(STATS_UPDATE_EVENT, &updated);
     Ok(updated)
 }
 
@@ -202,5 +208,40 @@ pub async fn update_settings(
     };
 
     state.poll_notify.notify_one();
+    let _ = app.emit(STATS_UPDATE_EVENT, &updated);
     Ok(updated)
+}
+
+#[tauri::command]
+pub async fn toggle_desktop_widget(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    widget_id: String,
+    visible: Option<bool>,
+) -> Result<DesktopWidgetsConfig, String> {
+    widgets::apply_widget_visibility(&app, &state, &widget_id, visible).await
+}
+
+#[tauri::command]
+pub async fn set_desktop_widget_pin(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    widget_id: String,
+    always_on_top: bool,
+) -> Result<DesktopWidgetsConfig, String> {
+    widgets::apply_widget_pin(&app, &state, &widget_id, always_on_top).await
+}
+
+#[tauri::command]
+pub async fn reset_desktop_widgets_layout(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<DesktopWidgetsConfig, String> {
+    widgets::reset_widget_positions(&app, &state).await
+}
+
+#[tauri::command]
+pub async fn open_main_dashboard(app: AppHandle) -> Result<(), String> {
+    crate::show_main_window(&app);
+    Ok(())
 }

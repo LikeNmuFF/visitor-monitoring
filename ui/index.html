@@ -74,6 +74,31 @@
         </button>
       </div>
 
+      <div class="sidebar-section">
+        <div class="sidebar-label-row">
+          <span class="sidebar-label">Desktop Widgets</span>
+          <button id="sidebar-widgets-reset" class="sidebar-reset-btn" type="button" title="Reset desktop widget positions" aria-label="Reset desktop widget positions">Reset</button>
+        </div>
+        <button id="sidebar-widget-pulse" class="nav-item" type="button" aria-pressed="true">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M3 12h4l2.5-6 4 12 2.5-6H21" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="nav-text">Live Pulse</span>
+          <span id="sidebar-widget-pulse-badge" class="nav-badge">On</span>
+        </button>
+        <button id="sidebar-widget-top-pages" class="nav-item" type="button" aria-pressed="true">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M4 6h16M4 12h11M4 18h7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="nav-text">Top Pages</span>
+          <span id="sidebar-widget-top-pages-badge" class="nav-badge">On</span>
+        </button>
+      </div>
+
       <div class="sidebar-footer">
         <button id="nav-prompts-btn" class="nav-item" type="button">
           <span class="nav-icon" aria-hidden="true">
@@ -234,7 +259,10 @@
                 <span class="widget-eyebrow">Live Signal</span>
                 <h2 id="pulse-widget-title" class="widget-title">Live Visitor Pulse</h2>
               </div>
-              <span id="pulse-trend-pill" class="widget-pill widget-pill-neutral">Waiting</span>
+              <div class="widget-head-actions">
+                <button id="popout-widget-pulse" class="btn-desktop-toggle is-on" type="button" title="Show or hide floating desktop widget" aria-pressed="true">Desktop On</button>
+                <span id="pulse-trend-pill" class="widget-pill widget-pill-neutral">Waiting</span>
+              </div>
             </div>
             <div class="pulse-hero">
               <div class="pulse-count-group">
@@ -269,7 +297,10 @@
                 <span class="widget-eyebrow">Leading Paths</span>
                 <h2 id="top-pages-widget-title" class="widget-title">Top Pages</h2>
               </div>
-              <span id="top-pages-widget-badge" class="widget-pill widget-pill-neutral">0 pages</span>
+              <div class="widget-head-actions">
+                <button id="popout-widget-top-pages" class="btn-desktop-toggle is-on" type="button" title="Show or hide floating desktop widget" aria-pressed="true">Desktop On</button>
+                <span id="top-pages-widget-badge" class="widget-pill widget-pill-neutral">0 pages</span>
+              </div>
             </div>
             <div id="top-pages-widget-list" class="widget-pages-list" aria-live="polite">
               <div class="widget-empty">No top pages reported yet.</div>

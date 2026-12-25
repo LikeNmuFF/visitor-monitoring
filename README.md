@@ -27,6 +27,7 @@
 | **Desktop presence** | See the active count in the tray tooltip and receive optional new-visitor notifications. Closing the window keeps the app in the tray. |
 | **Try it first** | A built-in demo app shows the dashboard without an API endpoint. |
 | **Launch Watch** | Mark the start of a launch or campaign, then follow views, observed visit events, peak active visitors, and the busiest path in a shareable recap. |
+| **Desktop Widgets** | Keep Live Visitor Pulse and Top Pages floating right on your Windows desktop as draggable, translucent glass widgets with pin-on-top, theme sync, and tray toggles. |
 | **Integration help** | Copy a framework-specific prompt from the app to help create a compatible stats endpoint. |
 
 

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Visitor Pulse</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="dashboard-widgets.css" />
+  <link rel="stylesheet" href="desktop-widget.css" />
+</head>
+<body data-widget="pulse">
+  <main class="dw-shell" aria-label="Live Visitor Pulse desktop widget">
+    <header class="dw-topbar">
+      <div class="dw-drag-area" data-tauri-drag-region>
+        <span class="widget-eyebrow" data-tauri-drag-region>Live Signal</span>
+        <h1 class="dw-title" data-tauri-drag-region>Live Visitor Pulse</h1>
+      </div>
+      <div class="dw-actions">
+        <span id="pulse-trend-pill" class="widget-pill widget-pill-neutral">Waiting</span>
+        <button id="dw-pin-btn" class="dw-icon-btn dw-btn-pin" type="button" title="Pin above other windows" aria-label="Pin widget on top" aria-pressed="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6ZM12 15v5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="dw-open-btn" class="dw-icon-btn dw-btn-open" type="button" title="Open Visitor Tracker" aria-label="Open Visitor Tracker dashboard">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M14 5h5v5M19 5l-8 8M10 7H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="dw-close-btn" class="dw-icon-btn dw-btn-close" type="button" title="Hide desktop widget" aria-label="Hide Live Visitor Pulse widget">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="pulse-hero">
+      <div class="pulse-count-group">
+        <span id="pulse-dot" class="pulse-dot pulse-dot-idle" aria-hidden="true"></span>
+        <span id="pulse-active-count" class="pulse-active-count">0</span>
+        <span class="pulse-unit">active</span>
+      </div>
+      <span id="pulse-scope-meta" class="pulse-scope-meta">Waiting for data</span>
+    </div>
+
+    <div id="pulse-sparkline" class="pulse-sparkline-shell" aria-live="polite">
+      <div class="widget-empty">No history samples yet. Sparkline appears once polling starts.</div>
+    </div>
+
+    <div class="pulse-stats-row">
+      <div class="pulse-stat">
+        <span id="pulse-stat-min" class="pulse-stat-val">—</span>
+        <span class="pulse-stat-lbl">Low</span>
+      </div>
+      <div class="pulse-stat">
+        <span id="pulse-stat-peak" class="pulse-stat-val">—</span>
+        <span class="pulse-stat-lbl">Peak</span>
+      </div>
+      <div class="pulse-stat">
+        <span id="pulse-stat-samples" class="pulse-stat-val">0 polls</span>
+        <span class="pulse-stat-lbl">History</span>
+      </div>
+    </div>
+  </main>
+
+  <script src="dashboard-widgets.js"></script>
+  <script src="desktop-widget.js"></script>
+</body>
+</html>

@@ -28,6 +28,42 @@ impl SiteConfig {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WidgetWindowConfig {
+    pub visible: bool,
+    pub always_on_top: bool,
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+}
+
+impl Default for WidgetWindowConfig {
+    fn default() -> Self {
+        Self {
+            visible: true,
+            always_on_top: false,
+            x: None,
+            y: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DesktopWidgetsConfig {
+    pub pulse: WidgetWindowConfig,
+    pub top_pages: WidgetWindowConfig,
+}
+
+impl Default for DesktopWidgetsConfig {
+    fn default() -> Self {
+        Self {
+            pulse: WidgetWindowConfig::default(),
+            top_pages: WidgetWindowConfig::default(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
@@ -35,6 +71,8 @@ pub struct AppConfig {
     pub active_site_id: String,
     pub poll_interval_secs: u64,
     pub notify_on_new_visitor: bool,
+    #[serde(default)]
+    pub desktop_widgets: DesktopWidgetsConfig,
 }
 
 impl Default for AppConfig {
@@ -44,6 +82,7 @@ impl Default for AppConfig {
             active_site_id: "demo-site".to_string(),
             poll_interval_secs: 5,
             notify_on_new_visitor: true,
+            desktop_widgets: DesktopWidgetsConfig::default(),
         }
     }
 }
@@ -175,6 +214,7 @@ pub struct DashboardSnapshot {
     pub sites: Vec<SiteSnapshot>,
     pub poll_interval_secs: u64,
     pub notify_on_new_visitor: bool,
+    pub desktop_widgets: DesktopWidgetsConfig,
 }
 
 pub struct AppState {
@@ -197,6 +237,7 @@ impl AppState {
                 sites: site_snapshots,
                 poll_interval_secs: initial_config.poll_interval_secs,
                 notify_on_new_visitor: initial_config.notify_on_new_visitor,
+                desktop_widgets: initial_config.desktop_widgets.clone(),
             }),
             config: RwLock::new(initial_config),
             poll_notify: Notify::new(),
